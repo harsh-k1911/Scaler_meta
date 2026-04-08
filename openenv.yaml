@@ -1,0 +1,58 @@
+name: cancer-detective
+version: 1.0.0
+description: |
+  Early Cancer Detection Environment - A medical decision-making simulation
+  where agents triage patients based on radiology data and risk signals.
+  
+  The goal is to maximize early cancer detection while minimizing unnecessary
+  procedures, simulating real-world healthcare resource allocation.
+
+observation_space:
+  type: dict
+  properties:
+    patient_id:
+      type: string
+      description: Unique patient identifier
+    risk_score:
+      type: float
+      range: [0.0, 1.0]
+      description: Computed risk score from demographic and clinical data
+    image_features:
+      type: array
+      shape: [10]
+      dtype: float
+      description: Numerical features extracted from radiology imaging
+    symptoms:
+      type: array
+      shape: [5]
+      dtype: int
+      description: Binary encoded symptom presence (0 or 1)
+    age:
+      type: int
+      range: [18, 90]
+      description: Patient age in years
+    has_family_history:
+      type: bool
+      description: Family history of cancer
+
+action_space:
+  type: discrete
+  n: 3
+  actions:
+    0:
+      name: ORDER_BIOPSY
+      description: Order immediate biopsy for diagnosis
+    1:
+      name: FOLLOW_UP_6_MONTHS
+      description: Schedule follow-up imaging in 6 months
+    2:
+      name: CLEAR_PATIENT
+      description: Clear patient as low-risk, no further action
+
+reward_range: [-1000, 500]
+
+metadata:
+  domain: healthcare
+  task_type: classification
+  difficulty_levels: [easy, medium, hard]
+  render_mode: null

@@ -1,0 +1,11 @@
+{
+  "results": {
+    "easy": 1.0,
+    "medium": 0.6492500000000001,
+    "hard": 0.6048192771084338
+  },
+  "average_score": 0.7513564257028112,
+  "seed": 42,
+  "deterministic": true,
+  "openai_enabled": false
+}
