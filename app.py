@@ -2,9 +2,10 @@
 FastAPI server for Cancer Detective Environment.
 Provides REST API endpoints for environment interaction.
 """
-
+print("🚀 FASTAPI APP STARTED")
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Dict, Any, Optional
 import uvicorn
@@ -47,6 +48,28 @@ app = FastAPI(
     version="1.0.0"
 )
 
+import os
+
+# Robust static directory resolution
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+
+# Mount static files for CSS/JS access at /static/*
+if os.path.exists(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+@app.get("/")
+async def ui_root():
+    """Serve the web UI for the application."""
+    index_path = os.path.join(STATIC_DIR, "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    # Fallback if index.html is missing
+    return JSONResponse(
+        content={"error": "UI index.html not found in static directory"}, 
+        status_code=404
+    )
+
 # Global environment instance
 env: Optional[CancerDetectionEnv] = None
 
@@ -63,9 +86,9 @@ def get_env() -> CancerDetectionEnv:
     return env
 
 
-@app.get("/")
-async def root():
-    """Root endpoint with API information."""
+@app.get("/api/info")
+async def api_info():
+    """Endpoint with API information."""
     return {
         "name": "Early Cancer Detective API",
         "version": "1.0.0",
@@ -273,12 +296,4 @@ if __name__ == "__main__":
     )
 
 
-
-from fastapi import FastAPI
-
-app = FastAPI()
-
-@app.get("/")
-def greet_json():
-    return {"Hello": "World!"}
 

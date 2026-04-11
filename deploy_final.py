@@ -2,8 +2,8 @@ from huggingface_hub import HfApi
 import os
 
 token = os.getenv("HF_TOKEN")
-repo_id = "time-pass06/scaler"
-folder_path = "/Users/harsh/Desktop/Scaler/cancer-detective"
+repo_id = "time-pass06/cancer_detection"
+folder_path = os.path.dirname(os.path.abspath(__file__))
 
 api = HfApi(token=token)
 

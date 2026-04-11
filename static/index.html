@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancer Detective Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --panel-bg: rgba(20, 20, 25, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent-primary: #6366f1; /* Indigo */
+            --accent-glow: rgba(99, 102, 241, 0.5);
+            --accent-secondary: #ec4899; /* Pink */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.08), transparent 25%);
+        }
+
+        header {
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(180deg, rgba(15,15,20,0.8) 0%, rgba(5,5,5,0) 100%);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-active { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .status-inactive { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+        /* Patient Data Grid */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .data-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .data-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .data-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .data-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .risk-high { color: var(--danger); }
+        .risk-medium { color: var(--warning); }
+        .risk-low { color: var(--success); }
+
+        /* Progress Bar for Risk */
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease-out;
+        }
+
+        /* Lists */
+        ul.symptom-list {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        ul.symptom-list li {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Controls Panel */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #4f46e5);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #d97706);
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        .btn-warning:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #059669);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            margin-top: auto;
+        }
+        .btn-reset:hover:not(:disabled) {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        /* Log / History */
+        .log-container {
+            margin-top: 1.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 250px;
+            border: 1px inset rgba(255,255,255,0.05);
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .log-entry {
+            border-left: 2px solid var(--border-color);
+            padding-left: 0.75rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .log-info { border-left-color: var(--accent-primary); }
+        .log-reward { border-left-color: var(--success); }
+        .log-action { border-left-color: var(--warning); }
+        .log-error { border-left-color: var(--danger); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .controls-header {
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        #empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-muted);
+            padding: 3rem 1rem;
+        }
+        
+        .image-features {
+            display: flex;
+            gap: 2px;
+            height: 20px;
+            margin-top: 10px;
+        }
+        .feature-bar {
+            flex: 1;
+            background: var(--accent-primary);
+            border-radius: 2px;
+            opacity: 0.8;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Cancer Detective Dashboard</h1>
+        <p class="subtitle">AI Agent Diagnostic Simulator. Analyze patient history, symptoms, and image features to make critical medical decisions.</p>
+    </header>
+
+    <main>
+        <!-- Patient View -->
+        <section class="panel" id="patient-panel">
+            <div class="panel-header">
+                <h2>Patient Profile</h2>
+                <div id="episode-status" class="status-badge status-inactive">No Active Case</div>
+            </div>
+
+            <div id="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem; opacity: 0.5;">
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                    <path d="M9 14h6"></path>
+                    <path d="M9 10h6"></path>
+                    <path d="M9 18h6"></path>
+                </svg>
+                <p>Click "Start New Episode" to retrieve a patient's file.</p>
+            </div>
+
+            <div id="patient-data" style="display: none;">
+                <div class="data-grid">
+                    <div class="data-item">
+                        <div class="data-label">Patient ID</div>
+                        <div class="data-value" id="val-id">---</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Age</div>
+                        <div class="data-value" id="val-age">---</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">Family History</div>
+                        <div class="data-value" id="val-history">---</div>
+                    </div>
+                    <div class="data-item" style="grid-column: span 2;">
+                        <div class="data-label">Calculated Risk Score</div>
+                        <div class="data-value" id="val-risk">0.00</div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="bar-risk" style="width: 0%; background: var(--success);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-item" style="margin-bottom: 1.5rem;">
+                    <div class="data-label">Reported Symptoms (Bitmask)</div>
+                    <ul class="symptom-list" id="val-symptoms">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+
+                <div class="data-item">
+                    <div class="data-label">Radiology Image Features (Latents)</div>
+                    <div class="image-features" id="val-image-features">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sidebar / Actions -->
+        <section class="panel">
+            <div class="controls-header">Medical Actions</div>
+            <div class="controls">
+                <button class="btn btn-primary action-btn" data-action="0" disabled>
+                    🔬 Order Biopsy
+                </button>
+                <button class="btn btn-warning action-btn" data-action="1" disabled>
+                    📅 Follow-up (6mo)
+                </button>
+                <button class="btn btn-success action-btn" data-action="2" disabled>
+                    ✅ Clear Patient
+                </button>
+            </div>
+
+            <div class="controls-header" style="margin-top: 2rem;">Activity Log</div>
+            <div class="log-container" id="activity-log">
+                <div class="log-entry log-info">System initialized. Awaiting user action.</div>
+            </div>
+
+            <button class="btn btn-reset" id="btn-reset" style="margin-top: 1rem;">
+                🔄 Start New Episode
+            </button>
+            
+            <div style="margin-top: 1rem; text-align: center;">
+                <label for="difficulty" style="font-size: 0.8rem; color: var(--text-muted); margin-right: 0.5rem;">Difficulty:</label>
+                <select id="difficulty" style="background: transparent; color: white; border: 1px solid var(--border-color); border-radius: 4px; padding: 0.2rem;">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // DOM Elements
+        const btnReset = document.getElementById('btn-reset');
+        const actionBtns = document.querySelectorAll('.action-btn');
+        const difficultySelect = document.getElementById('difficulty');
+        const activityLog = document.getElementById('activity-log');
+        const episodeStatus = document.getElementById('episode-status');
+        
+        const emptyState = document.getElementById('empty-state');
+        const patientData = document.getElementById('patient-data');
+        
+        const vId = document.getElementById('val-id');
+        const vAge = document.getElementById('val-age');
+        const vHistory = document.getElementById('val-history');
+        const vRisk = document.getElementById('val-risk');
+        const bRisk = document.getElementById('bar-risk');
+        const vSymptoms = document.getElementById('val-symptoms');
+        const vImageFeatures = document.getElementById('val-image-features');
+
+        // State
+        let isEpisodeActive = false;
+
+        function addLog(msg, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            const time = new Date().toLocaleTimeString([], { hour12: false });
+            entry.innerHTML = `<span style="opacity:0.5; font-size:0.75rem;">[${time}]</span> ${msg}`;
+            activityLog.appendChild(entry);
+            activityLog.scrollTop = activityLog.scrollHeight;
+        }
+
+        function setButtonsEnabled(enabled) {
+            actionBtns.forEach(btn => btn.disabled = !enabled);
+        }
+
+        function updatePatientView(obs) {
+            if(!obs) return;
+            
+            emptyState.style.display = 'none';
+            patientData.style.display = 'block';
+
+            vId.innerText = obs.patient_id.substring(0, 8).toUpperCase();
+            vAge.innerText = obs.age;
+            vHistory.innerText = obs.has_family_history ? "Yes" : "No";
+            vHistory.style.color = obs.has_family_history ? "var(--warning)" : "var(--text-main)";
+
+            const risk = (obs.risk_score * 100).toFixed(1);
+            vRisk.innerText = `${risk}%`;
+            bRisk.style.width = `${risk}%`;
+            
+            if (risk > 66) {
+                vRisk.className = 'data-value risk-high';
+                bRisk.style.background = 'var(--danger)';
+            } else if (risk > 33) {
+                vRisk.className = 'data-value risk-medium';
+                bRisk.style.background = 'var(--warning)';
+            } else {
+                vRisk.className = 'data-value risk-low';
+                bRisk.style.background = 'var(--success)';
+            }
+
+            // Symptoms
+            vSymptoms.innerHTML = '';
+            if (obs.symptoms && obs.symptoms.length > 0) {
+                obs.symptoms.forEach((sVal, i) => {
+                    if(sVal > 0) {
+                        const li = document.createElement('li');
+                        li.innerText = `Symptom ${i+1}: Active`;
+                        vSymptoms.appendChild(li);
+                    }
+                });
+            }
+            if(vSymptoms.innerHTML === '') {
+                vSymptoms.innerHTML = '<li style="background:transparent; border-color:transparent; color: var(--text-muted); padding:0;">No symptoms reported</li>';
+            }
+
+            // Image Features
+            vImageFeatures.innerHTML = '';
+            if(obs.image_features) {
+                obs.image_features.forEach(feat => {
+                    const bar = document.createElement('div');
+                    bar.className = 'feature-bar';
+                    // map feature [-1, 1] pseudo to 0-100%
+                    const height = Math.max(10, Math.abs(feat) * 100);
+                    bar.style.height = `${height}%`;
+                    bar.style.opacity = 0.3 + (Math.abs(feat) * 0.7);
+                    
+                    // color based on sign
+                    if(feat > 0.5) bar.style.background = 'var(--danger)';
+                    else if (feat < -0.5) bar.style.background = 'var(--success)';
+                    else bar.style.background = 'var(--accent-primary)';
+                    
+                    vImageFeatures.appendChild(bar);
+                });
+            }
+        }
+
+        async function resetEnvironment() {
+            try {
+                addLog(`Resetting environment... (${difficultySelect.value})`, 'info');
+                setButtonsEnabled(false);
+                btnReset.disabled = true;
+
+                // add random seed to avoid caching
+                const res = await fetch(`/reset?difficulty=${difficultySelect.value}&seed=${Math.floor(Math.random()*1000)}`);
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.detail || data.message || "Failed to reset");
+
+                isEpisodeActive = true;
+                episodeStatus.innerText = "Active Case";
+                episodeStatus.className = "status-badge status-active";
+                btnReset.innerText = "🛑 End & Restart";
+
+                // If the backend returns obs, use it. Some APIs return {observation: {...}}
+                const observation = data.observation || data;
+                updatePatientView(observation);
+                setButtonsEnabled(true);
+                addLog(`New patient arrived. Risk baseline loaded.`, 'success');
+            } catch (err) {
+                addLog(err.message, 'error');
+                isEpisodeActive = false;
+            } finally {
+                btnReset.disabled = false;
+            }
+        }
+
+        async function takeAction(actionId) {
+            if(!isEpisodeActive) return;
+
+            const actionNames = ["ORDER_BIOPSY", "FOLLOW_UP_6_MONTHS", "CLEAR_PATIENT"];
+            addLog(`Executing action: ${actionNames[actionId]}...`, 'action');
+            setButtonsEnabled(false);
+
+            try {
+                const res = await fetch('/step', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: parseInt(actionId) })
+                });
+                
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || data.message || "Failed to execute action");
+
+                addLog(`Reward: ${data.reward > 0 ? '+' : ''}${data.reward}`, data.reward > 0 ? 'reward' : 'error');
+                
+                if (data.info && data.info.message) {
+                    addLog(data.info.message, 'info');
+                }
+
+                if (data.done) {
+                    isEpisodeActive = false;
+                    episodeStatus.innerText = "Case Closed";
+                    episodeStatus.className = "status-badge status-inactive";
+                    btnReset.innerText = "🔄 Start New Episode";
+                    addLog('Episode completed.', 'info');
+                    // We don't enable buttons
+                } else {
+                    const observation = data.observation || data;
+                    updatePatientView(observation);
+                    setButtonsEnabled(true);
+                }
+
+            } catch(err) {
+                addLog(err.message, 'error');
+                setButtonsEnabled(true);
+            }
+        }
+
+        // Event Listeners
+        btnReset.addEventListener('click', resetEnvironment);
+        actionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                takeAction(btn.getAttribute('data-action'));
+            });
+        });
+
+    </script>
+</body>
+</html>
