@@ -129,9 +129,9 @@ async def health():
 
 
 @app.get("/reset")
-async def reset(difficulty: str = "medium", seed: int = 42):
+async def reset_get(difficulty: str = "medium", seed: int = 42):
     """
-    Reset environment and return initial observation.
+    Reset environment and return initial observation (GET).
     
     Args:
         difficulty: Difficulty level ('easy', 'medium', 'hard')
@@ -157,6 +157,58 @@ async def reset(difficulty: str = "medium", seed: int = 42):
             message=f"Environment reset with difficulty={difficulty}, seed={seed}"
         )
         
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Reset failed: {str(e)}")
+
+
+class ResetRequest(BaseModel):
+    """Optional request body for POST /reset endpoint."""
+    difficulty: str = "medium"
+    seed: int = 42
+
+    class Config:
+        schema_extra = {
+            "example": {
+                "difficulty": "medium",
+                "seed": 42
+            }
+        }
+
+
+@app.post("/reset")
+async def reset(request: Optional[ResetRequest] = None):
+    """
+    Reset environment and return initial observation (POST).
+    Required by OpenEnv automated checks.
+    
+    Args:
+        request: Optional JSON body with difficulty and seed fields
+        
+    Returns:
+        Initial patient observation
+    """
+    global env
+
+    difficulty = request.difficulty if request else "medium"
+    seed = request.seed if request else 42
+
+    try:
+        # Create new environment with specified parameters
+        env = CancerDetectionEnv(
+            difficulty=difficulty,
+            max_patients=100,
+            random_seed=seed
+        )
+
+        observation = env.reset()
+
+        return ResetResponse(
+            observation=observation,
+            message=f"Environment reset with difficulty={difficulty}, seed={seed}"
+        )
+
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
