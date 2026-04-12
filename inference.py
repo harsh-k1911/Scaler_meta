@@ -173,7 +173,7 @@ def main():
 
     for difficulty in ['easy', 'medium', 'hard']:
 
-        # ✅ START block
+        # START block
         print(f"[START] task=cancer_detection_{difficulty}", flush=True)
 
         result = run_inference(
@@ -182,24 +182,27 @@ def main():
             verbose=True,
             use_openai=use_openai
         )
-        results[difficulty] = result['score']
         total_steps += 1
 
-        # ✅ STEP block
-        print(f"[STEP] step={total_steps} reward={result['score']:.4f}", flush=True)
+        # Clamp score to strictly (0, 1) — 0.0 and 1.0 are NOT allowed
+        safe_score = float(np.clip(result['score'], 0.0001, 0.9999))
+        results[difficulty] = safe_score
 
-        # ✅ END block
-        print(f"[END] task=cancer_detection_{difficulty} score={result['score']:.4f} steps=1", flush=True)
+        # STEP block
+        print(f"[STEP] step={total_steps} reward={safe_score:.4f}", flush=True)
+
+        # END block
+        print(f"[END] task=cancer_detection_{difficulty} score={safe_score:.4f} steps=1", flush=True)
 
     # Summary
     print("\n" + "="*70, flush=True)
     print("INFERENCE SUMMARY", flush=True)
     print("="*70, flush=True)
     for difficulty, score in results.items():
-        print(f"{difficulty.upper():6s}: {score:.3f}", flush=True)
+        print(f"{difficulty.upper():6s}: {score:.4f}", flush=True)
     
     avg_score = sum(results.values()) / len(results)
-    print(f"\nAverage Score: {avg_score:.3f}", flush=True)
+    print(f"\nAverage Score: {avg_score:.4f}", flush=True)
     print(f"Seed: 42 (deterministic)", flush=True)
     print("="*70 + "\n", flush=True)
     
